@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>智笔记 - AI笔记拆考点刷题</title>
+<style>
+/* ==================== Reset & Base ==================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:linear-gradient(180deg,#0a0e17 0%,#151b2b 100%);color:#e0e0e0;font-size:14px;line-height:1.6;}
+
+/* ==================== Phone Frame ==================== */
+#app{width:100%;max-width:414px;height:100vh;max-height:896px;margin:0 auto;background:linear-gradient(180deg,#0a0e17 0%,#111827 50%,#151b2b 100%);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,0.5);}
+
+/* ==================== Status Bar ==================== */
+.status-bar{height:44px;background:rgba(255,255,255,0.02);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;flex-shrink:0;position:relative;z-index:10;border-bottom:1px solid rgba(255,255,255,0.06);}
+.status-bar .back-btn{position:absolute;left:12px;font-size:22px;color:rgba(255,255,255,0.7);cursor:pointer;line-height:1;padding:4px 8px;transition:color 0.2s;}
+.status-bar .back-btn:hover{color:#d4a853;}
+.status-bar .right-text{position:absolute;right:16px;font-size:14px;font-weight:400;color:#d4a853;cursor:pointer;}
+
+/* ==================== Page Container ==================== */
+.page-container{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative;}
+.page{display:none;padding:16px;padding-bottom:80px;}
+.page.active{display:block;animation:fadeInUp 0.35s ease;}
+
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* ==================== Glass Card ==================== */
+.glass-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;transition:all 0.3s;}
+.glass-card:hover{border-color:rgba(212,168,83,0.3);box-shadow:0 0 20px rgba(212,168,83,0.1);}
+
+/* ==================== Tab Bar ==================== */
+.tab-bar{height:56px;background:rgba(10,14,23,0.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;border-top:1px solid rgba(255,255,255,0.06);flex-shrink:0;position:relative;z-index:10;}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:rgba(255,255,255,0.4);transition:all 0.2s;position:relative;}
+.tab-item.active{color:#d4a853;}
+.tab-item.active::after{content:'';position:absolute;bottom:4px;width:20px;height:2px;background:#d4a853;border-radius:1px;}
+.tab-item .tab-icon{font-size:22px;line-height:1;}
+.tab-item .tab-label{font-size:11px;}
+
+/* ==================== Home Page ==================== */
+.motivation-area{text-align:center;padding:20px 16px 16px;background:rgba(212,168,83,0.03);border-radius:16px;margin-bottom:16px;border:1px solid rgba(212,168,83,0.08);}
+.motivation-main{font-size:20px;font-weight:700;color:#d4a853;letter-spacing:4px;margin-bottom:6px;}
+.motivation-sub{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.5;}
+
+.stats-row{display:flex;gap:10px;margin-bottom:16px;}
+.stat-glass{flex:1;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px 8px;text-align:center;transition:all 0.3s;}
+.stat-glass:hover{border-color:rgba(212,168,83,0.2);}
+.stat-glass .sg-num{font-size:22px;font-weight:700;color:#d4a853;margin-bottom:4px;}
+.stat-glass .sg-label{font-size:11px;color:rgba(255,255,255,0.45);}
+
+.upload-hero{background:linear-gradient(135deg,rgba(212,168,83,0.15) 0%,rgba(184,148,46,0.08) 100%);border:1.5px solid rgba(212,168,83,0.3);border-radius:16px;padding:24px 20px;color:#fff;cursor:pointer;text-align:center;margin-bottom:20px;transition:all 0.3s;position:relative;overflow:hidden;}
+.upload-hero::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(212,168,83,0.1),transparent);transition:left 0.6s;}
+.upload-hero:hover::before{left:100%;}
+.upload-hero:hover{border-color:rgba(212,168,83,0.5);box-shadow:0 0 30px rgba(212,168,83,0.15);}
+.upload-hero:active{transform:scale(0.97);}
+.upload-hero .uh-icon{width:48px;height:48px;margin:0 auto 12px;background:rgba(212,168,83,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(212,168,83,0.3);}
+.upload-hero .uh-icon svg{width:24px;height:24px;fill:#d4a853;}
+.upload-hero .uh-title{font-size:17px;font-weight:700;color:#d4a853;margin-bottom:6px;}
+.upload-hero .uh-desc{font-size:13px;color:rgba(255,255,255,0.55);}
+
+.section-title-d{font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.section-title-d .count-d{font-size:13px;color:rgba(255,255,255,0.4);font-weight:400;}
+
+.review-scroll-d{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+.review-scroll-d::-webkit-scrollbar{display:none;}
+.review-card-d{min-width:140px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;cursor:pointer;flex-shrink:0;transition:all 0.2s;}
+.review-card-d:hover{border-color:rgba(212,168,83,0.25);}
+.review-card-d:active{transform:scale(0.95);}
+.review-card-d .rcd-title{font-size:13px;font-weight:600;color:#fff;margin-bottom:4px;}
+.review-card-d .rcd-sub{font-size:11px;color:rgba(255,255,255,0.45);}
+.review-card-d .rcd-tag{display:inline-block;padding:2px 8px;background:rgba(255,59,48,0.15);color:#ff3b30;border-radius:4px;font-size:10px;margin-top:8px;}
+
+.note-list-d{display:flex;flex-direction:column;gap:10px;}
+.note-item-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all 0.2s;}
+.note-item-d:hover{border-color:rgba(212,168,83,0.25);}
+.note-item-d:active{transform:scale(0.98);}
+.note-item-d .nid-left{flex:1;}
+.note-item-d .nid-title{font-size:14px;font-weight:600;color:#fff;}
+.note-item-d .nid-meta{font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px;}
+.note-item-d .nid-arrow{width:20px;height:20px;fill:rgba(255,255,255,0.3);}
+
+.quote-footer{text-align:center;padding:16px;margin-top:8px;}
+.quote-footer .qf-text{font-size:13px;color:rgba(255,255,255,0.35);font-style:italic;line-height:1.6;}
+
+/* ==================== Upload Page ==================== */
+.upload-tabs-d{display:flex;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:4px;margin-bottom:16px;}
+.upload-tab-d{flex:1;text-align:center;padding:10px;border-radius:8px;font-size:14px;color:rgba(255,255,255,0.5);cursor:pointer;transition:all 0.2s;}
+.upload-tab-d.active{background:rgba(212,168,83,0.15);color:#d4a853;font-weight:600;border:1px solid rgba(212,168,83,0.25);}
+
+.text-input-d{width:100%;min-height:180px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;font-size:14px;font-family:inherit;resize:none;outline:none;transition:border-color 0.2s;line-height:1.6;color:#fff;}
+.text-input-d:focus{border-color:rgba(212,168,83,0.4);}
+.text-input-d::placeholder{color:rgba(255,255,255,0.25);}
+.char-count-d{text-align:right;font-size:12px;color:rgba(255,255,255,0.35);margin-top:6px;padding-right:4px;}
+
+.select-group-d{margin-bottom:20px;}
+.select-group-d label{display:block;font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:8px;font-weight:600;}
+.select-group-d select{width:100%;padding:12px;border:1.5px solid rgba(255,255,255,0.08);border-radius:10px;font-size:14px;background:rgba(255,255,255,0.03);color:#fff;outline:none;cursor:pointer;}
+.select-group-d select:focus{border-color:rgba(212,168,83,0.4);}
+.select-group-d select option{background:#1a1f2e;color:#fff;}
+
+.sample-btn-d{display:inline-block;font-size:13px;color:#d4a853;cursor:pointer;margin-bottom:16px;padding:4px 0;}
+
+.btn-gold{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#b8942e 0%,#d4a853 100%);color:#0a0e17;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 4px 16px rgba(212,168,83,0.2);position:relative;overflow:hidden;}
+.btn-gold::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);transition:left 0.5s;}
+.btn-gold:hover::before{left:100%;}
+.btn-gold:active{transform:scale(0.98);}
+.btn-gold:disabled{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.3);cursor:not-allowed;box-shadow:none;}
+
+.file-zone-d{border:2px dashed rgba(255,255,255,0.15);border-radius:12px;padding:48px 20px;text-align:center;color:rgba(255,255,255,0.5);transition:all 0.3s;cursor:pointer;}
+.file-zone-d:hover{border-color:rgba(212,168,83,0.4);background:rgba(212,168,83,0.03);}
+.file-zone-d .fz-icon{width:48px;height:48px;margin:0 auto 12px;background:rgba(255,255,255,0.03);border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.08);}
+.file-zone-d .fz-icon svg{width:24px;height:24px;fill:rgba(255,255,255,0.5);}
+
+.motivation-upload{text-align:center;padding:16px;margin-bottom:16px;background:rgba(212,168,83,0.03);border-radius:12px;border:1px solid rgba(212,168,83,0.08);}
+.motivation-upload .mu-main{font-size:16px;font-weight:700;color:#d4a853;margin-bottom:4px;}
+.motivation-upload .mu-sub{font-size:12px;color:rgba(255,255,255,0.45);}
+
+/* ==================== AI Loading Page ==================== */
+.ai-loading-d{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px;text-align:center;}
+.ai-loading-d .ai-icon-d{width:64px;height:64px;border-radius:50%;background:rgba(212,168,83,0.1);border:2px solid rgba(212,168,83,0.3);display:flex;align-items:center;justify-content:center;margin-bottom:20px;animation:pulseGold 1.5s ease-in-out infinite;}
+.ai-loading-d .ai-icon-d svg{width:28px;height:28px;fill:#d4a853;}
+@keyframes pulseGold{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.1);opacity:0.8;}}
+.ai-loading-d .ai-title-d{font-size:20px;font-weight:700;color:#fff;margin-bottom:8px;}
+.ai-loading-d .ai-desc-d{font-size:14px;color:rgba(255,255,255,0.45);margin-bottom:32px;}
+
+.card-fly-area-d{width:100%;max-width:300px;height:120px;position:relative;margin-bottom:24px;}
+.fly-card-d{position:absolute;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 16px;font-size:13px;font-weight:600;color:#d4a853;opacity:0;animation:flyInD 0.6s ease forwards;}
+@keyframes flyInD{0%{opacity:0;transform:translateY(30px) scale(0.8);}100%{opacity:1;transform:translateY(0) scale(1);}}
+
+.ai-progress-d{width:200px;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-bottom:12px;}
+.ai-progress-bar-d{height:100%;background:linear-gradient(90deg,#b8942e,#d4a853);border-radius:3px;transition:width 0.5s ease;width:0;}
+.ai-progress-text-d{font-size:13px;color:rgba(255,255,255,0.5);}
+
+/* ==================== Exam Point List ==================== */
+.exam-header-d{margin-bottom:16px;}
+.exam-header-d .eh-title-d{font-size:18px;font-weight:700;color:#fff;}
+.exam-header-d .eh-count-d{font-size:13px;color:rgba(255,255,255,0.45);margin-top:2px;}
+
+.exam-card-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;}
+.exam-card-d:hover{border-color:rgba(212,168,83,0.3);box-shadow:0 0 20px rgba(212,168,83,0.08);}
+.exam-card-d:active{transform:scale(0.98);}
+.exam-card-d .ecd-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:6px;}
+.exam-card-d .ecd-keywords{font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:10px;line-height:1.5;}
+.exam-card-d .ecd-bottom{display:flex;align-items:center;justify-content:space-between;}
+.exam-card-d .ecd-qn{font-size:13px;color:#d4a853;}
+
+.mastery-d{display:flex;align-items:center;gap:4px;font-size:12px;}
+.mastery-d .dot-d{width:8px;height:8px;border-radius:50%;}
+.mastery-d .dot-d.gray{background:rgba(255,255,255,0.2);}
+.mastery-d .dot-d.red{background:#ff3b30;}
+.mastery-d .dot-d.gold{background:#d4a853;box-shadow:0 0 8px rgba(212,168,83,0.5);}
+.mastery-d .label-d{color:rgba(255,255,255,0.45);}
+
+.bottom-fab-d{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:382px;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#b8942e,#d4a853);color:#0a0e17;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(212,168,83,0.3);z-index:20;transition:all 0.15s;border:1px solid rgba(212,168,83,0.4);}
+.bottom-fab-d:active{transform:translateX(-50%) scale(0.98);}
+
+/* ==================== Quiz Page ==================== */
+.quiz-header-d{margin-bottom:20px;}
+.quiz-progress-bar-d{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-bottom:8px;}
+.quiz-progress-fill-d{height:100%;background:linear-gradient(90deg,#b8942e,#d4a853);border-radius:3px;transition:width 0.3s;}
+.quiz-progress-text-d{font-size:13px;color:rgba(255,255,255,0.4);}
+
+.motivation-quiz{text-align:center;padding:12px 16px;margin-bottom:16px;background:rgba(212,168,83,0.03);border-radius:10px;border:1px solid rgba(212,168,83,0.08);}
+.motivation-quiz .mq-text{font-size:13px;color:rgba(255,255,255,0.5);font-style:italic;}
+
+.quiz-question-d{font-size:17px;font-weight:600;color:#fff;line-height:1.6;margin-bottom:24px;}
+.quiz-options-d{display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
+.quiz-option-d{background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;font-size:15px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:12px;color:#e0e0e0;}
+.quiz-option-d .opt-letter-d{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:rgba(255,255,255,0.5);flex-shrink:0;transition:all 0.2s;border:1px solid rgba(255,255,255,0.1);}
+.quiz-option-d:hover{border-color:rgba(212,168,83,0.3);}
+.quiz-option-d.selected-d{border-color:#d4a853;background:rgba(212,168,83,0.08);}
+.quiz-option-d.selected-d .opt-letter-d{background:#d4a853;color:#0a0e17;border-color:#d4a853;}
+.quiz-option-d.correct-d{border-color:#34c759;background:rgba(52,199,89,0.1);box-shadow:0 0 20px rgba(52,199,89,0.2);}
+.quiz-option-d.correct-d .opt-letter-d{background:#34c759;color:#fff;border-color:#34c759;}
+.quiz-option-d.wrong-d{border-color:#ff3b30;background:rgba(255,59,48,0.1);animation:shakeD 0.4s ease;box-shadow:0 0 20px rgba(255,59,48,0.2);}
+@keyframes shakeD{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+.quiz-option-d.wrong-d .opt-letter-d{background:#ff3b30;color:#fff;border-color:#ff3b30;}
+.quiz-option-d.disabled-d{pointer-events:none;opacity:0.7;}
+
+.quiz-feedback-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;margin-bottom:16px;display:none;animation:fadeInUp 0.3s;}
+.quiz-feedback-d.show-d{display:block;}
+.quiz-feedback-d .fb-header-d{font-size:16px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.quiz-feedback-d .fb-header-d.correct-d{color:#34c759;}
+.quiz-feedback-d .fb-header-d.wrong-d{color:#ff3b30;}
+.quiz-feedback-d .fb-answer-d{font-size:14px;color:#fff;margin-bottom:8px;}
+.quiz-feedback-d .fb-explain-d{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.7;background:rgba(255,255,255,0.03);padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);}
+
+.quiz-note-link-d{text-align:center;font-size:13px;color:#d4a853;cursor:pointer;padding:12px;margin-bottom:8px;}
+
+/* ==================== Result Page ==================== */
+.result-celebrate-d{text-align:center;padding:32px 20px 24px;}
+.result-celebrate-d .rc-icon-d{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:rgba(212,168,83,0.1);border:2px solid rgba(212,168,83,0.3);display:flex;align-items:center;justify-content:center;animation:bounceD 0.6s ease;}
+.result-celebrate-d .rc-icon-d svg{width:36px;height:36px;fill:#d4a853;}
+@keyframes bounceD{0%{transform:scale(0.5);opacity:0;}60%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
+.result-celebrate-d .rc-title-d{font-size:22px;font-weight:700;color:#fff;}
+.result-celebrate-d .rc-quote{font-size:13px;color:rgba(255,255,255,0.45);margin-top:8px;font-style:italic;}
+
+.result-stats-d{display:flex;justify-content:center;gap:32px;margin-bottom:24px;}
+.result-stat-d{text-align:center;}
+.result-stat-d .rs-num-d{font-size:28px;font-weight:700;color:#d4a853;}
+.result-stat-d .rs-label-d{font-size:12px;color:rgba(255,255,255,0.45);margin-top:2px;}
+.result-stat-d .rs-num-d.orange-d{color:#ff9500;}
+.result-stat-d .rs-num-d.red-d{color:#ff3b30;}
+.result-stat-d .rs-num-d.green-d{color:#34c759;}
+
+.result-wrong-title-d{font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;}
+.result-wrong-item-d{background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;margin-bottom:10px;border-left:3px solid #ff3b30;}
+.result-wrong-item-d .rwi-title-d{font-size:14px;font-weight:600;color:#fff;margin-bottom:6px;}
+.result-wrong-item-d .rwi-detail-d{font-size:13px;color:rgba(255,255,255,0.55);}
+.result-wrong-item-d .rwi-detail-d .wrong-ans-d{color:#ff3b30;}
+.result-wrong-item-d .rwi-detail-d .right-ans-d{color:#34c759;}
+
+.result-btns-d{display:flex;gap:12px;margin-top:24px;}
+.result-btns-d .btn-secondary-d{flex:1;padding:14px;border:1.5px solid rgba(212,168,83,0.4);background:rgba(212,168,83,0.05);color:#d4a853;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.result-btns-d .btn-secondary-d:hover{background:rgba(212,168,83,0.1);}
+
+/* ==================== Wrong Book Page ==================== */
+.wrong-filter-d{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;-webkit-overflow-scrolling:touch;}
+.wrong-filter-d::-webkit-scrollbar{display:none;}
+.wrong-filter-item-d{padding:6px 16px;border-radius:20px;background:rgba(255,255,255,0.03);font-size:13px;color:rgba(255,255,255,0.5);cursor:pointer;white-space:nowrap;flex-shrink:0;border:1px solid rgba(255,255,255,0.08);transition:all 0.2s;}
+.wrong-filter-item-d.active-d{background:rgba(212,168,83,0.15);color:#d4a853;border-color:rgba(212,168,83,0.3);}
+
+.wrong-section-title-d{font-size:14px;font-weight:700;color:#fff;margin:16px 0 10px;display:flex;align-items:center;gap:4px;}
+.wrong-card-d{background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.08);}
+.wrong-card-d .wc-title-d{font-size:14px;font-weight:600;color:#fff;margin-bottom:6px;}
+.wrong-card-d .wc-meta-d{font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:10px;}
+.wrong-card-d .wc-btn-d{display:inline-block;padding:6px 20px;background:rgba(212,168,83,0.15);color:#d4a853;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;border:1px solid rgba(212,168,83,0.25);transition:all 0.2s;}
+.wrong-card-d .wc-btn-d:hover{background:rgba(212,168,83,0.25);}
+
+/* ==================== Profile Page ==================== */
+.profile-header-d{text-align:center;padding:24px 20px;background:rgba(255,255,255,0.03);border-radius:16px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.08);}
+.profile-avatar-d{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#b8942e,#d4a853);color:#0a0e17;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 12px;box-shadow:0 4px 16px rgba(212,168,83,0.3);}
+.profile-name-d{font-size:18px;font-weight:700;color:#fff;}
+.profile-meta-d{font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px;}
+.profile-streak-d{font-size:13px;color:#d4a853;margin-top:6px;}
+
+.stats-grid-d{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.stat-card-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;text-align:center;}
+.stat-card-d .scd-num{font-size:24px;font-weight:700;color:#d4a853;}
+.stat-card-d .scd-label{font-size:12px;color:rgba(255,255,255,0.4);margin-top:4px;}
+.stat-card-d .scd-num.scd-orange{color:#ff9500;}
+.stat-card-d .scd-num.scd-blue{color:#5ac8fa;}
+.stat-card-d .scd-num.scd-red{color:#ff3b30;}
+
+.calendar-week-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;margin-bottom:16px;}
+.calendar-week-d .cwd-title{font-size:14px;font-weight:700;color:#fff;margin-bottom:12px;}
+.calendar-days-d{display:flex;justify-content:space-between;}
+.cal-day-d{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.cal-day-d .cdd-label{font-size:11px;color:rgba(255,255,255,0.4);}
+.cal-day-d .cdd-check{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.cal-day-d .cdd-check.done-d{background:rgba(52,199,89,0.2);color:#34c759;border:1px solid rgba(52,199,89,0.3);}
+.cal-day-d .cdd-check.undone-d{background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.06);}
+.cal-day-d .cdd-check.today-d{border:2px solid #d4a853;background:rgba(212,168,83,0.1);color:#d4a853;}
+
+.settings-list-d{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;}
+.settings-item-d{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;font-size:14px;color:rgba(255,255,255,0.7);transition:all 0.2s;}
+.settings-item-d:last-child{border-bottom:none;}
+.settings-item-d:hover{background:rgba(255,255,255,0.02);}
+.settings-item-d .sid-arrow{width:16px;height:16px;fill:rgba(255,255,255,0.2);}
+
+/* ==================== Note Panel ==================== */
+.note-panel-d{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:414px;height:60%;background:#111827;border-radius:20px 20px 0 0;z-index:100;display:none;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,0.4);border-top:1px solid rgba(255,255,255,0.08);}
+.note-panel-d.show-d{display:flex;animation:slideUpD 0.3s ease;}
+@keyframes slideUpD{from{transform:translate(-50%,100%);}to{transform:translate(-50%,0);}}
+.note-panel-d .np-handle-d{width:40px;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;margin:10px auto;}
+.note-panel-d .np-title-d{font-size:16px;font-weight:700;text-align:center;padding:0 16px 12px;color:#fff;border-bottom:1px solid rgba(255,255,255,0.06);}
+.note-panel-d .np-content-d{flex:1;overflow-y:auto;padding:16px;font-size:14px;color:rgba(255,255,255,0.65);line-height:1.8;}
+.note-panel-d .np-close-d{text-align:center;padding:12px;border-top:1px solid rgba(255,255,255,0.06);color:#d4a853;cursor:pointer;}
+
+.overlay-d{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:99;display:none;}
+.overlay-d.show-d{display:block;}
+
+/* ==================== Confetti ==================== */
+.confetti-container-d{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:200;overflow:hidden;display:none;}
+.confetti-container-d.show-d{display:block;}
+.confetti-d{position:absolute;width:8px;height:8px;opacity:0;animation:confettiFallD 2.5s ease-in forwards;}
+@keyframes confettiFallD{0%{opacity:1;transform:translateY(-20px) rotate(0deg);}100%{opacity:0;transform:translateY(100vh) rotate(720deg);}}
+
+/* ==================== Toast ==================== */
+.toast-d{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,14,23,0.9);border:1px solid rgba(212,168,83,0.3);color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;z-index:300;opacity:0;transition:opacity 0.3s;pointer-events:none;backdrop-filter:blur(10px);}
+.toast-d.show-d{opacity:1;}
+
+/* ==================== Library Page ==================== */
+.lib-subject-d{font-size:15px;font-weight:700;color:#fff;margin-bottom:10px;padding-left:4px;}
+.lib-group-d{margin-bottom:20px;}
+
+/* ==================== Welcome / Splash Page ==================== */
+.welcome-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity 0.8s ease,transform 0.8s ease;}
+.welcome-overlay.hidden{opacity:0;transform:scale(1.08);pointer-events:none;}
+
+/* Background slideshow */
+.welcome-bg{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;}
+.welcome-bg::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(10,14,23,0.85) 0%,rgba(15,27,43,0.9) 50%,rgba(10,14,23,0.92) 100%);z-index:2;}
+.welcome-bg .bg-slide{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.5s ease;filter:saturate(0.7) brightness(0.4);}
+.welcome-bg .bg-slide.active{opacity:1;}
+
+/* Admission Letter Card */
+.admission-card{position:relative;z-index:10;width:330px;max-width:85%;background:linear-gradient(160deg,#f8edd0 0%,#f0e0bc 30%,#e8d4a8 60%,#f2e2c0 100%);border:3px double #9a7b1a;border-radius:3px;padding:0;box-shadow:0 16px 56px rgba(0,0,0,0.55),0 0 0 1px rgba(154,123,26,0.35),inset 0 0 80px rgba(139,105,20,0.1),inset 0 0 0 1px rgba(255,250,230,0.3);animation:cardEnter 1.2s cubic-bezier(0.2,0.8,0.2,1) 0.3s both;overflow:hidden;}
+@keyframes cardEnter{from{opacity:0;transform:translateY(60px) rotateX(-15deg);}to{opacity:1;transform:translateY(0) rotateX(0);}}
+
+.admission-card::before{content:'';position:absolute;top:7px;left:7px;right:7px;bottom:7px;border:1px solid rgba(154,123,26,0.45);border-radius:2px;pointer-events:none;z-index:1;}
+.admission-card::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(139,105,20,0.015) 3px,rgba(139,105,20,0.015) 5px);pointer-events:none;z-index:0;}
+
+/* Seal stamp */
+.admission-seal{position:absolute;top:16px;right:16px;width:58px;height:58px;border:2.5px solid #b71c1c;border-radius:50%;display:flex;align-items:center;justify-content:center;transform:rotate(-12deg);background:rgba(183,28,28,0.08);z-index:5;box-shadow:0 1px 4px rgba(183,28,28,0.15);}
+.admission-seal .seal-text{font-size:9px;color:#b71c1c;font-weight:700;text-align:center;line-height:1.3;letter-spacing:1px;}
+
+/* Card content */
+.ac-content{position:relative;z-index:2;padding:30px 26px 22px;}
+
+/* University crest */
+.ac-crest{text-align:center;margin-bottom:14px;}
+.ac-crest .crest-emblem{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border:2px solid #9a7b1a;border-radius:50%;background:linear-gradient(135deg,rgba(248,237,208,0.9),rgba(232,212,168,0.7));font-size:22px;color:#9a7b1a;box-shadow:0 2px 10px rgba(0,0,0,0.12),inset 0 1px 3px rgba(255,255,255,0.4);position:relative;}
+.ac-crest .crest-emblem::after{content:'';position:absolute;top:-3px;left:-3px;right:-3px;bottom:-3px;border:1px solid rgba(154,123,26,0.25);border-radius:50%;}
+.ac-crest .crest-motto{font-family:'STKaiti','KaiTi','STSong','SimSun',serif;font-size:11px;color:#7a5c2e;letter-spacing:4px;margin-top:8px;}
+.ac-crest .crest-motto .dot-sep{color:#9a7b1a;margin:0 6px;opacity:0.5;}
+
+.ac-header{text-align:center;margin-bottom:16px;}
+.ac-header .ac-ornament{font-size:16px;color:#9a7b1a;letter-spacing:10px;margin-bottom:8px;opacity:0.6;}
+.ac-header .ac-title{font-size:24px;font-weight:700;color:#5d4037;letter-spacing:8px;font-family:'STKaiti','KaiTi','STSong','SimSun',serif;text-shadow:0 1px 0 rgba(255,250,230,0.5);}
+.ac-header .ac-subtitle{font-size:10px;color:#8d6e63;margin-top:5px;letter-spacing:3px;font-family:Georgia,'Times New Roman',serif;}
+
+.ac-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(154,123,26,0.45),transparent);margin:14px 0;position:relative;}
+.ac-divider::after{content:'';position:absolute;top:-2.5px;left:50%;transform:translateX(-50%);width:5px;height:5px;background:#9a7b1a;border-radius:50%;opacity:0.4;}
+
+.ac-body{font-family:'STKaiti','KaiTi','STSong','SimSun',serif;color:#4e342e;line-height:2.1;font-size:13.5px;text-align:justify;}
+.ac-body .ac-name{display:inline-block;border-bottom:1.5px solid #9a7b1a;padding:0 14px;margin:0 3px;font-weight:700;color:#3e2723;min-width:50px;text-align:center;}
+.ac-body .ac-bold{font-weight:700;color:#3e2723;}
+.ac-body .ac-indent{text-indent:2em;display:block;margin-bottom:6px;}
+
+/* Quote Section */
+.ac-quote{margin:16px 0 14px;padding:14px 16px;background:linear-gradient(135deg,rgba(154,123,26,0.06),rgba(154,123,26,0.03));border-left:3px solid #9a7b1a;border-radius:0 6px 6px 0;position:relative;}
+.ac-quote .quote-main{font-family:'STKaiti','KaiTi','STSong','SimSun',serif;font-size:16px;font-weight:700;color:#5d4037;text-align:center;letter-spacing:3px;line-height:1.6;}
+.ac-quote .quote-sub{font-family:'STKaiti','KaiTi','SimSun',serif;font-size:12px;color:#7a5c2e;text-align:center;margin-top:6px;line-height:1.7;opacity:0.85;}
+
+.ac-info{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(154,123,26,0.3);font-family:'STKaiti','KaiTi','SimSun',serif;font-size:12px;color:#6d4c41;line-height:1.9;}
+.ac-info .ac-info-row{display:flex;justify-content:space-between;}
+.ac-info .ac-info-label{color:#8d6e63;letter-spacing:1px;}
+.ac-info .ac-info-val{color:#4e342e;font-weight:600;}
+
+.ac-footer{margin-top:14px;text-align:right;font-family:'STKaiti','KaiTi','SimSun',serif;}
+.ac-footer .ac-date{font-size:12px;color:#7a5c2e;}
+.ac-footer .ac-signature{font-size:14px;color:#5d4037;font-weight:700;margin-top:2px;letter-spacing:3px;}
+
+/* Start Button */
+.ac-btn-wrap{text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid rgba(154,123,26,0.25);}
+.ac-start-btn{display:inline-block;padding:11px 44px;background:linear-gradient(135deg,#8b6914 0%,#b8901e 35%,#d4a82a 50%,#b8901e 65%,#8b6914 100%);color:#fff;font-size:16px;font-weight:700;letter-spacing:6px;border:none;border-radius:2px;cursor:pointer;font-family:'STKaiti','KaiTi','SimSun',serif;box-shadow:0 4px 14px rgba(139,105,20,0.45),inset 0 1px 0 rgba(255,255,255,0.25),inset 0 -1px 2px rgba(0,0,0,0.15);transition:all 0.2s;text-shadow:0 1px 2px rgba(0,0,0,0.35);position:relative;overflow:hidden;}
+.ac-start-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent);transition:left 0.6s;}
+.ac-start-btn:hover::before{left:100%;}
+.ac-start-btn:active{transform:scale(0.96);box-shadow:0 2px 8px rgba(139,105,20,0.3);}
+
+/* Floating particles */
+.welcome-particles{position:absolute;top:0;left:0;right:0;bottom:0;z-index:4;pointer-events:none;overflow:hidden;}
+.particle{position:absolute;width:3px;height:3px;background:rgba(255,220,150,0.4);border-radius:50%;animation:floatUp linear infinite;}
+@keyframes floatUp{from{transform:translateY(100vh) translateX(0);opacity:0;}10%{opacity:1;}90%{opacity:1;}to{transform:translateY(-10px) translateX(20px);opacity:0;}}
+</style>
+</head>
+<body>
+
+<!-- ==================== Welcome / Splash Page ==================== -->
+<div class="welcome-overlay" id="welcomeOverlay">
+  <div class="welcome-bg" id="welcomeBg">
+    <div class="bg-slide active" style="background-image:url('https://gips0.baidu.com/it/u=2717831533,2448563404&fm=3074&app=3074&f=JPEG?w=1280&h=1676&type=normal&func=');"></div>
+    <div class="bg-slide" style="background-image:url('https://q2.itc.cn/q_70/images03/20250311/089b104706b74ecc88aa3d02623a623c.jpeg');"></div>
+    <div class="bg-slide" style="background-image:url('http://miaobi-lite.cdn.bcebos.com/miaobi/5mao/b%275YyX5Lqs5aSn5a2m55qE5aGU5Y%2Br5LuA5LmI5ZCN5a2XXzE3MjgwOTY4NDUuMTI0NDY1Mg%3D%3D%27/0.png');"></div>
+    <div class="bg-slide" style="background-image:url('https://pics3.baidu.com/feed/902397dda144ad3486798226150995fb33ad858c.jpeg@f_auto?token=eeaeff7914c4ef8464080ba387320a15');"></div>
+    <div class="bg-slide" style="background-image:url('http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%275pyq5ZCN5rmW5peB6L6555qE5aGU5Y%2Br5LuIXzE3MzIxNTYzNDAuMDEwMzc1NQ%3D%3D%27/0.png');"></div>
+  </div>
+  <div class="welcome-particles" id="welcomeParticles"></div>
+
+  <div class="admission-card">
+    <div class="admission-seal">
+      <div class="seal-text">智笔记<br>启航</div>
+    </div>
+    <div class="ac-content">
+
+      <div class="ac-crest">
+        <div class="crest-emblem">智</div>
+        <div class="crest-motto">自强不息<span class="dot-sep">|</span>厚德载物</div>
+      </div>
+
+      <div class="ac-header">
+        <div class="ac-ornament">&#8251; &#8251; &#8251;</div>
+        <div class="ac-title">录取通知书</div>
+        <div class="ac-subtitle">ADMISSION NOTICE</div>
+      </div>
+
+      <div class="ac-divider"></div>
+
+      <div class="ac-body">
+        <span class="ac-indent">亲爱的<span class="ac-name">同学</span>：</span>
+        <span class="ac-indent">经审核，你已获录<span class="ac-bold">智笔记学堂</span>。即日起，你将在此开启一段崭新的求学之旅——上传课堂笔记，AI 智能拆解考点，精准刷题巩固，让每一份笔记都化作提分的利刃。</span>
+        <span class="ac-indent">星辰不问赶路人，时光不负有心人。你所翻过的每一页书，做过的每一道题，终将铺成通往理想的路。</span>
+      </div>
+
+      <div class="ac-quote">
+        <div class="quote-main">越自律，越自由</div>
+        <div class="quote-sub">自律者，得自由；勤学者，得远方。<br>今天的克制，是明天的翅膀。</div>
+      </div>
+
+      <div class="ac-info">
+        <div class="ac-info-row"><span class="ac-info-label">学　　号</span><span class="ac-info-val">ZBJ-2026-0802</span></div>
+        <div class="ac-info-row"><span class="ac-info-label">入学日期</span><span class="ac-info-val">2026 年 8 月 2 日</span></div>
+        <div class="ac-info-row"><span class="ac-info-label">学习方向</span><span class="ac-info-val">AI 智能备考</span></div>
+      </div>
+
+      <div class="ac-footer">
+        <div class="ac-date">二〇二六年八月</div>
+        <div class="ac-signature">智笔记学堂</div>
+      </div>
+
+      <div class="ac-btn-wrap">
+        <button class="ac-start-btn" onclick="startLearning()">启程</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- Status Bar -->
+  <div class="status-bar" id="statusBar">
+    <span id="statusBack" class="back-btn" style="display:none;" onclick="historyBack()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </span>
+    <span id="statusTitle">智笔记</span>
+    <span id="statusRight" class="right-text" style="display:none;" onclick="resetData()">重置</span>
+  </div>
+
+  <!-- Page Container -->
+  <div class="page-container" id="pageContainer">
+
+    <!-- ========== Home Page ========== -->
+    <div class="page active" id="page-home">
+      <div class="motivation-area">
+        <div class="motivation-main">越自律，越自由</div>
+        <div class="motivation-sub">自律者，得自由；勤学者，得远方。</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-glass">
+          <div class="sg-num" id="todayMin">0</div>
+          <div class="sg-label">今日已学(分钟)</div>
+        </div>
+        <div class="stat-glass">
+          <div class="sg-num" id="weekQ">0</div>
+          <div class="sg-label">本周刷题(道)</div>
+        </div>
+        <div class="stat-glass">
+          <div class="sg-num" id="accuracyRate">0%</div>
+          <div class="sg-label">正确率</div>
+        </div>
+      </div>
+
+      <div class="upload-hero" onclick="goUpload()">
+        <div class="uh-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        </div>
+        <div class="uh-title">上传笔记</div>
+        <div class="uh-desc">粘贴/上传 一键拆考点</div>
+      </div>
+
+      <div id="reviewSection" style="display:none;">
+        <div class="section-title-d">今日待复习 <span class="count-d" id="reviewCount"></span></div>
+        <div class="review-scroll-d" id="reviewScroll"></div>
+      </div>
+
+      <div>
+        <div class="section-title-d">最近笔记</div>
+        <div class="note-list-d" id="noteList"></div>
+      </div>
+
+      <div class="quote-footer">
+        <div class="qf-text">"你现在的日积月累，终将成为别人的望尘莫及"</div>
+      </div>
+    </div>
+
+    <!-- ========== Upload Page ========== -->
+    <div class="page" id="page-upload">
+      <div class="motivation-upload">
+        <div class="mu-main">每一次记录，都是向未来的自己铺路</div>
+        <div class="mu-sub">你不需要很厉害才能开始，但你需要开始才能很厉害</div>
+      </div>
+
+      <div class="upload-tabs-d">
+        <div class="upload-tab-d active" data-tab="paste" onclick="switchUploadTab('paste',this)">粘贴文字</div>
+        <div class="upload-tab-d" data-tab="file" onclick="switchUploadTab('file',this)">上传文件</div>
+      </div>
+
+      <div id="pasteTab">
+        <div class="text-input-wrap" style="margin-bottom:6px;">
+          <textarea class="text-input-d" id="noteInput" placeholder="在此粘贴课堂笔记..." oninput="updateCharCount()"></textarea>
+        </div>
+        <div class="char-count-d" id="charCount">0 字</div>
+        <div class="sample-btn-d" onclick="fillSample()">填充示例笔记</div>
+        <div class="select-group-d">
+          <label>学科（选填）</label>
+          <select id="subjectSelect">
+            <option value="">请选择学科</option>
+            <option value="高数">高等数学</option>
+            <option value="线代">线性代数</option>
+            <option value="数据结构">数据结构</option>
+            <option value="英语">大学英语</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <button class="btn-gold" id="uploadBtn" disabled onclick="startAnalysis()">开始拆解考点</button>
+      </div>
+
+      <div id="fileTab" style="display:none;">
+        <div class="file-zone-d" onclick="document.getElementById('fileInput').click()">
+          <div class="fz-icon">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          </div>
+          <div style="font-size:14px;margin-bottom:8px;">点击或拖拽上传文件</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.35);">MVP 阶段暂只支持 .txt 格式</div>
+          <input type="file" accept=".txt" style="display:none;" id="fileInput" onchange="handleFile(this)">
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== AI Loading Page ========== -->
+    <div class="page" id="page-loading">
+      <div class="ai-loading-d">
+        <div class="ai-icon-d">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="ai-title-d">正在拆解</div>
+        <div class="ai-desc-d">AI 正在识别考点...</div>
+        <div class="card-fly-area-d" id="cardFlyArea"></div>
+        <div class="ai-progress-d"><div class="ai-progress-bar-d" id="aiProgress"></div></div>
+        <div class="ai-progress-text-d" id="aiProgressText">已识别 0 个考点</div>
+      </div>
+    </div>
+
+    <!-- ========== Exam Point List Page ========== -->
+    <div class="page" id="page-exam">
+      <div class="exam-header-d">
+        <div class="eh-title-d" id="examTitle">高数 - 第三章导数</div>
+        <div class="eh-count-d" id="examCount">共 5 个考点</div>
+      </div>
+      <div id="examList"></div>
+      <div class="bottom-fab-d" onclick="startAllPractice()">全部练习</div>
+    </div>
+
+    <!-- ========== Quiz Page ========== -->
+    <div class="page" id="page-quiz">
+      <div class="quiz-header-d">
+        <div class="quiz-progress-bar-d"><div class="quiz-progress-fill-d" id="quizProgress" style="width:0;"></div></div>
+        <div class="quiz-progress-text-d" id="quizProgressText">1 / 20</div>
+      </div>
+      <div class="motivation-quiz">
+        <div class="mq-text" id="quizMotivation">"不怕慢，就怕站；每做对一道题，离上岸就近一步"</div>
+      </div>
+      <div class="quiz-question-d" id="quizQuestion"></div>
+      <div class="quiz-options-d" id="quizOptions"></div>
+      <button class="btn-gold" id="submitBtn" disabled onclick="submitAnswer()">提交答案</button>
+      <div class="quiz-feedback-d" id="quizFeedback">
+        <div class="fb-header-d" id="fbHeader"></div>
+        <div class="fb-answer-d" id="fbAnswer"></div>
+        <div class="fb-explain-d" id="fbExplain"></div>
+      </div>
+      <div id="nextBtnWrap" style="display:none;margin-top:16px;">
+        <button class="btn-gold" onclick="nextQuestion()">下一题</button>
+      </div>
+      <div class="quiz-note-link-d" onclick="showNotePanel()">查看知识点笔记</div>
+    </div>
+
+    <!-- ========== Result Page ========== -->
+    <div class="page" id="page-result">
+      <div class="result-celebrate-d">
+        <div class="rc-icon-d">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <div class="rc-title-d" id="resultTitle">练习完成！</div>
+        <div class="rc-quote" id="resultQuote">"那些看似不起波澜的日复一日，会在某天让你看到坚持的意义"</div>
+      </div>
+      <div class="result-stats-d">
+        <div class="result-stat-d"><div class="rs-num-d green-d" id="rsCorrect">0</div><div class="rs-label-d">正确数</div></div>
+        <div class="result-stat-d"><div class="rs-num-d" id="rsRate">0%</div><div class="rs-label-d">正确率</div></div>
+        <div class="result-stat-d"><div class="rs-num-d orange-d" id="rsTime">0:00</div><div class="rs-label-d">用时</div></div>
+      </div>
+      <div id="wrongListWrap" style="display:none;">
+        <div class="result-wrong-title-d">错题列表</div>
+        <div id="resultWrongList"></div>
+      </div>
+      <div class="result-btns-d">
+        <button class="btn-secondary-d" onclick="navigateTo('home')">返回首页</button>
+        <button class="btn-gold" style="flex:1;" onclick="goPractice()">继续练习</button>
+      </div>
+    </div>
+
+    <!-- ========== Wrong Book Page ========== -->
+    <div class="page" id="page-wrong">
+      <div class="wrong-filter-d" id="wrongFilter">
+        <div class="wrong-filter-item-d active-d" data-filter="all" onclick="filterWrong('all',this)">全部</div>
+        <div class="wrong-filter-item-d" data-filter="重点" onclick="filterWrong('重点',this)">重点错题</div>
+        <div class="wrong-filter-item-d" data-filter="一般" onclick="filterWrong('一般',this)">一般错题</div>
+      </div>
+      <div id="wrongList"></div>
+    </div>
+
+    <!-- ========== Library Page ========== -->
+    <div class="page" id="page-bank">
+      <div class="lib-subject-d">高数</div>
+      <div class="lib-group-d" id="bankList"></div>
+    </div>
+
+    <!-- ========== Profile Page ========== -->
+    <div class="page" id="page-profile">
+      <div class="profile-header-d">
+        <div class="profile-avatar-d">智</div>
+        <div class="profile-name-d">智笔记学员</div>
+        <div class="profile-meta-d">学号 ZBJ-2026-0802</div>
+        <div class="profile-streak-d" id="streakText">连续学习 1 天</div>
+      </div>
+
+      <div class="stats-grid-d">
+        <div class="stat-card-d"><div class="scd-num" id="totalQ">0</div><div class="scd-label">总刷题数</div></div>
+        <div class="stat-card-d"><div class="scd-num scd-orange" id="totalCorrect">0</div><div class="scd-label">正确数</div></div>
+        <div class="stat-card-d"><div class="scd-num scd-blue" id="totalNotes">0</div><div class="scd-label">笔记数</div></div>
+        <div class="stat-card-d"><div class="scd-num scd-red" id="totalWrong">0</div><div class="scd-label">错题数</div></div>
+      </div>
+
+      <div class="calendar-week-d">
+        <div class="cwd-title">本周打卡</div>
+        <div class="calendar-days-d" id="calendarDays"></div>
+      </div>
+
+      <div class="settings-list-d">
+        <div class="settings-item-d" onclick="showToast('功能开发中')">
+          <span>学习提醒设置</span>
+          <svg class="sid-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+        <div class="settings-item-d" onclick="showToast('已是最新版本')">
+          <span>关于智笔记</span>
+          <span style="color:rgba(255,255,255,0.3);font-size:12px;">v1.0.0</span>
+        </div>
+        <div class="settings-item-d" onclick="resetData()">
+          <span style="color:#ff3b30;">重置所有数据</span>
+          <svg class="sid-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="stroke:#ff3b30;"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar" id="tabBar">
+    <div class="tab-item active" data-page="home" onclick="switchTab('home')">
+      <div class="tab-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div class="tab-label">首页</div>
+    </div>
+    <div class="tab-item" data-page="wrong" onclick="switchTab('wrong')">
+      <div class="tab-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M12 20V4m0 0L3 14h9m0-10l9 10h-9"/></svg>
+      </div>
+      <div class="tab-label">错题本</div>
+    </div>
+    <div class="tab-item" data-page="bank" onclick="switchTab('bank')">
+      <div class="tab-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4v15.5A2.5 2.5 0 0 0 6.5 22H20V6a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 6.5z"/></svg>
+      </div>
+      <div class="tab-label">题库</div>
+    </div>
+    <div class="tab-item" data-page="profile" onclick="switchTab('profile')">
+      <div class="tab-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="tab-label">我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- Note Panel -->
+<div class="overlay-d" id="noteOverlay" onclick="closeNotePanel()"></div>
+<div class="note-panel-d" id="notePanel">
+  <div class="np-handle-d"></div>
+  <div class="np-title-d">知识点笔记</div>
+  <div class="np-content-d" id="notePanelContent"></div>
+  <div class="np-close-d" onclick="closeNotePanel()">关闭</div>
+</div>
+
+<!-- Confetti -->
+<div class="confetti-container-d" id="confettiContainer"></div>
+
+<!-- Toast -->
+<div class="toast-d" id="toast"></div>
+
+<script>
+// ==================== Pre-loaded Data ====================
+const PRESET_DATA = {
+  id: 'preset-gaoshu-3',
+  title: '高数-第三章导数',
+  subject: '高数',
+  examPoints: [
+    {
+      id: 'ep1', title: '导数的定义与几何意义', keywords: '极限定义、切线斜率、导数几何意义',
+      questions: [
+        {q: '函数 f(x) 在 x=a 处的导数定义为', options: ['lim[h->0] (f(a+h)-f(a))/h', 'lim[x->a] f(x)', 'f(a+h)-f(a)', '(f(a+h)+f(a))/2'], answer: 0, explain: '导数的定义是差商的极限：f\'(a) = lim[h->0] (f(a+h)-f(a))/h'},
+        {q: '导数的几何意义是', options: ['函数在一点的函数值', '函数图像在该点切线的斜率', '函数图像在该点的曲率', '函数图像的面积'], answer: 1, explain: '导数 f\'(a) 表示函数图像在点 (a,f(a)) 处切线的斜率'},
+        {q: '若 f(x) = x^2，则 f\'(1) = ', options: ['0', '1', '2', '4'], answer: 2, explain: 'f\'(x) = 2x，所以 f\'(1) = 2*1 = 2'},
+        {q: '函数在某点可导的必要条件是该点', options: ['连续', '有极限', '有定义', '有界'], answer: 0, explain: '可导必连续，连续是可导的必要条件'},
+      ]
+    },
+    {
+      id: 'ep2', title: '基本求导法则与公式', keywords: '幂函数、指数函数、对数函数、三角函数求导',
+      questions: [
+        {q: '(x^n)\' = ', options: ['n*x^(n-1)', 'x^(n-1)', 'n*x^n', 'x^n/n'], answer: 0, explain: '幂函数求导公式：(x^n)\' = n*x^(n-1)'},
+        {q: '(sin x)\' = ', options: ['cos x', '-cos x', 'sin x', '-sin x'], answer: 0, explain: '(sin x)\' = cos x，这是基本求导公式'},
+        {q: '(e^x)\' = ', options: ['e^x', 'x*e^x', 'e^(x-1)', '1'], answer: 0, explain: '(e^x)\' = e^x，指数函数 e^x 的导数是其本身'},
+        {q: '(ln x)\' = ', options: ['1/x', 'x', '1/x^2', 'ln x'], answer: 0, explain: '(ln x)\' = 1/x，这是对数函数的基本求导公式'},
+      ]
+    },
+    {
+      id: 'ep3', title: '隐函数求导与参数方程', keywords: '隐函数、参数方程、链式法则',
+      questions: [
+        {q: '隐函数求导的核心方法是', options: ['直接代入', '方程两边对自变量求导', '消去因变量', '变量替换'], answer: 1, explain: '隐函数求导：方程两边同时对自变量求导，再解出 dy/dx'},
+        {q: '若 x^2 + y^2 = 1，则 dy/dx = ', options: ['-x/y', 'x/y', '-y/x', 'y/x'], answer: 0, explain: '两边对x求导：2x + 2y*y\' = 0，得 y\' = -x/y'},
+        {q: '参数方程 x=t^2, y=t^3 的 dy/dx = ', options: ['3t/2', '2t/3', '3t^2/2t', 't/2'], answer: 0, explain: 'dx/dt=2t, dy/dt=3t^2, 所以 dy/dx = (dy/dt)/(dx/dt) = 3t^2/2t = 3t/2'},
+        {q: '链式法则的核心思想是', options: ['分步求导再相乘', '先积分再求导', '直接代入', '消去中间变量'], answer: 0, explain: '链式法则：dy/dx = dy/du * du/dx，即分步求导再相乘'},
+      ]
+    },
+    {
+      id: 'ep4', title: '高阶导数', keywords: '二阶导数、高阶导数、莱布尼茨公式',
+      questions: [
+        {q: '二阶导数表示', options: ['导数的导数', '函数的积分', '函数的原函数', '函数的极限'], answer: 0, explain: '二阶导数是导数的导数，记作 f\'\'(x) 或 d^2y/dx^2'},
+        {q: '若 f(x) = e^x，则 f^(n)(x) = ', options: ['e^x', 'n!*e^x', 'x^n', 'n*e^x'], answer: 0, explain: 'e^x 的任意阶导数都是 e^x 本身'},
+        {q: '若 f(x) = x^n，则 f^(n)(x) = ', options: ['n!', 'x', '0', 'n*x^(n-1)'], answer: 0, explain: 'x^n 求n阶导：每次降幂，求n次后得到常数 n!'},
+        {q: '(sin x)\'\' = ', options: ['-sin x', 'cos x', 'sin x', '-cos x'], answer: 0, explain: '(sin x)\' = cos x, (cos x)\' = -sin x，所以 (sin x)\'\' = -sin x'},
+      ]
+    },
+    {
+      id: 'ep5', title: '微分及其应用', keywords: '微分定义、微分近似、洛必达法则',
+      questions: [
+        {q: '函数 y=f(x) 的微分 dy = ', options: ['f\'(x)dx', 'f(x)dx', 'dx/f\'(x)', 'f\'(x)/dx'], answer: 0, explain: '微分定义：dy = f\'(x)dx'},
+        {q: '用微分近似计算 f(x0+Delta x) ≈ ', options: ['f(x0) + f\'(x0)Delta x', 'f(x0)', 'f\'(x0)', 'f(x0+Delta x)'], answer: 0, explain: '微分近似公式：f(x0+Delta x) ≈ f(x0) + f\'(x0)Delta x'},
+        {q: '洛必达法则适用于', options: ['0/0 或 oo/oo 型不定式', '1^oo 型', 'oo-oo 型', '0*oo 型'], answer: 0, explain: '洛必达法则适用于 0/0 或 oo/oo 型不定式极限'},
+        {q: 'lim[x->0] (sin x)/x = ', options: ['1', '0', 'oo', '不存在'], answer: 0, explain: '这是重要极限，也可用洛必达法则验证：lim (sin x)/x = lim (cos x)/1 = 1'},
+      ]
+    }
+  ]
+};
+
+const MOTIVATIONS = [
+  "不怕慢，就怕站；每做对一道题，离上岸就近一步",
+  "每一个错题都是未来的分数",
+  "今天的努力，是明天考场上从容的资本",
+  "刷过的题不会骗你，它们会化成你的底气",
+  "坚持的意义，在于回头看时发现自己走了很远",
+  "星光不问赶路人，时光不负有心人"
+];
+
+const QUOTES_RESULT = [
+  "那些看似不起波澜的日复一日，会在某天让你看到坚持的意义",
+  "你现在的日积月累，终将成为别人的望尘莫及",
+  "每一次练习，都是在为考场上的从容蓄力",
+  "错题是最好的老师，感谢它们让你更强"
+];
+
+// ==================== State Management ====================
+let state = {
+  notes: [],
+  wrongs: [],
+  stats: { totalQ: 0, correct: 0, todayMin: 0, weekQ: 0, streak: 1, lastDate: new Date().toDateString(), checkIn: [] },
+  currentNote: null,
+  currentExamPoint: null,
+  currentQuestions: [],
+  currentQIndex: 0,
+  quizAnswers: [],
+  quizStartTime: 0,
+  pageHistory: ['home'],
+  tabPage: 'home'
+};
+
+function saveState(){
+  localStorage.setItem('zhibiji_state', JSON.stringify(state));
+}
+
+function loadState(){
+  const saved = localStorage.getItem('zhibiji_state');
+  if(saved){
+    state = JSON.parse(saved);
+    // Ensure preloaded note exists
+    if(!state.notes.find(n => n.id === PRESET_DATA.id)){
+      state.notes.unshift({ id: PRESET_DATA.id, title: PRESET_DATA.title, subject: PRESET_DATA.subject, examPoints: PRESET_DATA.examPoints, date: '2026-08-02', weakPoints: [] });
+    }
+  } else {
+    state.notes = [{ id: PRESET_DATA.id, title: PRESET_DATA.title, subject: PRESET_DATA.subject, examPoints: PRESET_DATA.examPoints, date: '2026-08-02', weakPoints: [] }];
+    saveState();
+  }
+  updateTodayStats();
+}
+
+function updateTodayStats(){
+  const today = new Date().toDateString();
+  if(state.stats.lastDate !== today){
+    const diff = Math.floor((new Date(today) - new Date(state.stats.lastDate)) / 86400000);
+    if(diff === 1) state.stats.streak++;
+    else if(diff > 1) state.stats.streak = 1;
+    state.stats.todayMin = 0;
+    state.stats.lastDate = today;
+    saveState();
+  }
+}
+
+// ==================== Navigation ====================
+function navigateTo(page){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  state.pageHistory.push(page);
+  updateStatusBar(page);
+  if(page === 'home') renderHome();
+  if(page === 'wrong') renderWrongBook();
+  if(page === 'bank') renderBank();
+  if(page === 'profile') renderProfile();
+}
+
+function goPage(page){
+  navigateTo(page);
+}
+
+function historyBack(){
+  if(state.pageHistory.length > 1){
+    state.pageHistory.pop();
+    const prev = state.pageHistory[state.pageHistory.length - 1];
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + prev).classList.add('active');
+    updateStatusBar(prev);
+  }
+}
+
+function switchTab(tab){
+  state.tabPage = tab;
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.querySelector('.tab-item[data-page="' + tab + '"]').classList.add('active');
+  state.pageHistory = [tab];
+  navigateTo(tab);
+}
+
+function updateStatusBar(page){
+  const titles = { home: '智笔记', upload: '上传笔记', loading: 'AI拆解中', exam: '考点列表', quiz: '刷题', result: '练习结果', wrong: '错题本', bank: '题库', profile: '个人中心' };
+  document.getElementById('statusTitle').textContent = titles[page] || '智笔记';
+  document.getElementById('statusBack').style.display = (page === 'home' || page === 'wrong' || page === 'bank' || page === 'profile') ? 'none' : '';
+  document.getElementById('statusRight').style.display = (page === 'profile') ? '' : 'none';
+}
+
+// ==================== Home Page ====================
+function renderHome(){
+  document.getElementById('todayMin').textContent = state.stats.todayMin;
+  document.getElementById('weekQ').textContent = state.stats.weekQ;
+  const rate = state.stats.totalQ > 0 ? Math.round(state.stats.correct / state.stats.totalQ * 100) : 0;
+  document.getElementById('accuracyRate').textContent = rate + '%';
+
+  const noteList = document.getElementById('noteList');
+  if(state.notes.length === 0){
+    noteList.innerHTML = '<div style="text-align:center;padding:40px 20px;color:rgba(255,255,255,0.3);"><div style="font-size:14px;margin-bottom:12px;">暂无笔记</div><div style="display:inline-block;background:rgba(212,168,83,0.15);color:#d4a853;padding:8px 24px;border-radius:20px;font-size:14px;cursor:pointer;border:1px solid rgba(212,168,83,0.25);" onclick="goUpload()">上传第一条笔记</div></div>';
+  } else {
+    noteList.innerHTML = state.notes.map(n => {
+      const totalQ = n.examPoints.reduce((s, ep) => s + (ep.questions ? ep.questions.length : 0), 0);
+      return '<div class="note-item-d" onclick="goExamList(\'' + n.id + '\')">' +
+        '<div class="nid-left"><div class="nid-title">' + n.title + '</div><div class="nid-meta">' + n.examPoints.length + '个考点·' + (n.subject || '未分类') + '</div></div>' +
+        '<svg class="nid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>';
+    }).join('');
+  }
+
+  // Weak points review section
+  const weak = state.notes.filter(n => n.weakPoints && n.weakPoints.length > 0);
+  const reviewSec = document.getElementById('reviewSection');
+  if(weak.length > 0){
+    reviewSec.style.display = '';
+    document.getElementById('reviewCount').textContent = weak.length + '项';
+    document.getElementById('reviewScroll').innerHTML = weak.map(n =>
+      '<div class="review-card-d" onclick="goExamList(\'' + n.id + '\')">' +
+      '<div class="rcd-title">' + n.title + '</div>' +
+      '<div class="rcd-sub">' + n.weakPoints.length + '个弱项需巩固</div>' +
+      '<span class="rcd-tag">重点复习</span></div>'
+    ).join('');
+  } else {
+    reviewSec.style.display = 'none';
+  }
+}
+
+function goUpload(){
+  navigateTo('upload');
+  document.getElementById('noteInput').value = '';
+  document.getElementById('charCount').textContent = '0 字';
+  document.getElementById('uploadBtn').disabled = true;
+}
+
+// ==================== Upload Page ====================
+function switchUploadTab(tab, el){
+  document.querySelectorAll('.upload-tab-d').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pasteTab').style.display = tab === 'paste' ? '' : 'none';
+  document.getElementById('fileTab').style.display = tab === 'file' ? '' : 'none';
+}
+
+function fillSample(){
+  const sample = '导数是微积分中最基本的概念之一。\\n\\n1. 导数的定义：f\'(x) = lim[h->0] (f(x+h)-f(x))/h\\n2. 几何意义：函数图像切线的斜率\\n3. 基本求导公式：\\n   - (x^n)\' = n*x^(n-1)\\n   - (sin x)\' = cos x\\n   - (e^x)\' = e^x\\n   - (ln x)\' = 1/x\\n4. 隐函数求导：方程两边对自变量求导\\n5. 高阶导数：导数的导数\\n6. 微分：dy = f\'(x)dx\\n7. 洛必达法则：用于0/0或oo/oo型不定式';
+  document.getElementById('noteInput').value = sample;
+  updateCharCount();
+}
+
+function updateCharCount(){
+  const len = document.getElementById('noteInput').value.length;
+  document.getElementById('charCount').textContent = len + ' 字';
+  document.getElementById('uploadBtn').disabled = len < 10;
+}
+
+function handleFile(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    document.getElementById('noteInput').value = e.target.result;
+    updateCharCount();
+    switchUploadTab('paste', document.querySelector('.upload-tab-d[data-tab="paste"]'));
+    showToast('文件内容已加载');
+  };
+  reader.readAsText(file);
+}
+
+function startAnalysis(){
+  const text = document.getElementById('noteInput').value;
+  const subject = document.getElementById('subjectSelect').value;
+  if(text.length < 10){ showToast('内容太短，请至少输入10字'); return; }
+  navigateTo('loading');
+  startLoadingAnimation();
+  setTimeout(() => {
+    const newNote = {
+      id: 'note-' + Date.now(),
+      title: subject ? subject + '-笔记' + (state.notes.length + 1) : '笔记' + (state.notes.length + 1),
+      subject: subject || '未分类',
+      date: new Date().toISOString().split('T')[0],
+      examPoints: PRESET_DATA.examPoints.map((ep, i) => ({
+        id: 'ep-' + Date.now() + '-' + i,
+        title: ep.title,
+        keywords: ep.keywords,
+        questions: ep.questions.map((q, j) => ({
+          id: 'q-' + Date.now() + '-' + i + '-' + j,
+          q: q.q,
+          options: q.options,
+          answer: q.answer,
+          explain: q.explain
+        }))
+      })),
+      weakPoints: []
+    };
+    state.notes.unshift(newNote);
+    state.currentNote = newNote;
+    state.stats.totalNotes = state.notes.length;
+    saveState();
+    navigateTo('exam');
+    renderExamList();
+    showToast('拆解完成！共识别 ' + newNote.examPoints.length + ' 个考点');
+  }, 3000);
+}
+
+// ==================== Loading Animation ====================
+function startLoadingAnimation(){
+  const area = document.getElementById('cardFlyArea');
+  area.innerHTML = '';
+  const progress = document.getElementById('aiProgress');
+  const text = document.getElementById('aiProgressText');
+  progress.style.width = '0%';
+  const keywords = ['识别标题...', '提取知识点...', '生成考点...', '构建题库...', '分析完成'];
+  let step = 0;
+  const interval = setInterval(() => {
+    step++;
+    progress.style.width = (step * 20) + '%';
+    text.textContent = keywords[step - 1] || '即将完成...';
+    if(step <= 4){
+      const card = document.createElement('div');
+      card.className = 'fly-card-d';
+      card.style.left = (Math.random() * 120) + 'px';
+      card.style.top = (Math.random() * 60) + 'px';
+      card.textContent = '考点 ' + step;
+      card.style.animationDelay = '0s';
+      area.appendChild(card);
+    }
+    if(step >= 5) clearInterval(interval);
+  }, 600);
+}
+
+// ==================== Exam List Page ====================
+function goExamList(noteId){
+  const note = state.notes.find(n => n.id === noteId);
+  if(!note){ showToast('笔记不存在'); return; }
+  state.currentNote = note;
+  navigateTo('exam');
+  renderExamList();
+}
+
+function renderExamList(){
+  const note = state.currentNote;
+  if(!note) return;
+  document.getElementById('examTitle').textContent = note.title;
+  document.getElementById('examCount').textContent = '共 ' + note.examPoints.length + ' 个考点';
+  const list = document.getElementById('examList');
+  list.innerHTML = note.examPoints.map((ep, i) => {
+    const qCount = ep.questions ? ep.questions.length : 0;
+    return '<div class="exam-card-d" onclick="goPractice(' + i + ')">' +
+      '<div class="ecd-title">' + (i+1) + '. ' + ep.title + '</div>' +
+      '<div class="ecd-keywords">' + ep.keywords + '</div>' +
+      '<div class="ecd-bottom">' +
+      '<span class="ecd-qn">' + qCount + ' 道题</span>' +
+      '<span class="mastery-d"><span class="dot-d gray"></span><span class="label-d">未练习</span></span>' +
+      '</div></div>';
+  }).join('');
+}
+
+function goPractice(epIndex){
+  const note = state.currentNote;
+  if(!note) return;
+  if(epIndex !== undefined){
+    const ep = note.examPoints[epIndex];
+    state.currentExamPoint = ep;
+    state.currentQuestions = ep.questions ? [...ep.questions] : [];
+  } else {
+    // Start from beginning
+    state.currentExamPoint = note.examPoints[0];
+    state.currentQuestions = [];
+    note.examPoints.forEach(ep => {
+      if(ep.questions) state.currentQuestions.push(...ep.questions);
+    });
+  }
+  state.currentQIndex = 0;
+  state.quizAnswers = [];
+  state.quizStartTime = Date.now();
+  navigateTo('quiz');
+  renderQuestion();
+}
+
+function startAllPractice(){
+  goPractice();
+}
+
+// ==================== Quiz Page ====================
+function renderQuestion(){
+  const questions = state.currentQuestions;
+  if(state.currentQIndex >= questions.length){
+    showResult();
+    return;
+  }
+  const q = questions[state.currentQIndex];
+  const progress = ((state.currentQIndex + 1) / questions.length * 100).toFixed(0);
+  document.getElementById('quizProgress').style.width = progress + '%';
+  document.getElementById('quizProgressText').textContent = (state.currentQIndex + 1) + ' / ' + questions.length;
+  document.getElementById('quizQuestion').textContent = q.q;
+  document.getElementById('quizMotivation').textContent = MOTIVATIONS[state.currentQIndex % MOTIVATIONS.length];
+
+  const opts = document.getElementById('quizOptions');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-option-d';
+    div.innerHTML = '<div class="opt-letter-d">' + letters[i] + '</div><div>' + opt + '</div>';
+    div.onclick = function(){ selectOption(i); };
+    div.dataset.index = i;
+    opts.appendChild(div);
+  });
+
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('submitBtn').textContent = '提交答案';
+  document.getElementById('quizFeedback').classList.remove('show-d');
+  document.getElementById('nextBtnWrap').style.display = 'none';
+}
+
+let selectedOption = -1;
+function selectOption(index){
+  selectedOption = index;
+  document.querySelectorAll('.quiz-option-d').forEach((opt, i) => {
+    opt.classList.toggle('selected-d', i === index);
+  });
+  document.getElementById('submitBtn').disabled = false;
+}
+
+function submitAnswer(){
+  const q = state.currentQuestions[state.currentQIndex];
+  const isCorrect = selectedOption === q.answer;
+  state.quizAnswers.push({ question: q.q, selected: selectedOption, correct: q.answer, isCorrect: isCorrect, explain: q.explain });
+
+  document.querySelectorAll('.quiz-option-d').forEach((opt, i) => {
+    opt.classList.add('disabled-d');
+    if(i === q.answer) opt.classList.add('correct-d');
+    if(i === selectedOption && !isCorrect) opt.classList.add('wrong-d');
+  });
+
+  const fb = document.getElementById('quizFeedback');
+  const fbHeader = document.getElementById('fbHeader');
+  fbHeader.className = 'fb-header-d ' + (isCorrect ? 'correct-d' : 'wrong-d');
+  fbHeader.innerHTML = (isCorrect ?
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34c759" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> 回答正确' :
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="3"><path d="M18 6L6 18M6 6l12 12"/></svg> 回答错误'
+  );
+  document.getElementById('fbAnswer').textContent = '正确答案：' + ['A','B','C','D'][q.answer];
+  document.getElementById('fbExplain').textContent = '解析：' + q.explain;
+  fb.classList.add('show-d');
+
+  document.getElementById('submitBtn').style.display = 'none';
+  document.getElementById('nextBtnWrap').style.display = '';
+
+  if(!isCorrect){
+    state.wrongs.push({ question: q.q, options: q.options, answer: q.answer, explain: q.explain, date: new Date().toISOString().split('T')[0], subject: state.currentNote ? state.currentNote.subject : '未分类', level: '一般' });
+    // Mark weak point
+    if(state.currentNote && state.currentExamPoint){
+      if(!state.currentNote.weakPoints) state.currentNote.weakPoints = [];
+      if(!state.currentNote.weakPoints.find(wp => wp.id === state.currentExamPoint.id)){
+        state.currentNote.weakPoints.push({ id: state.currentExamPoint.id, title: state.currentExamPoint.title });
+      }
+    }
+  }
+
+  state.stats.totalQ++;
+  if(isCorrect) state.stats.correct++;
+  state.stats.weekQ++;
+  saveState();
+}
+
+function nextQuestion(){
+  state.currentQIndex++;
+  selectedOption = -1;
+  document.getElementById('submitBtn').style.display = '';
+  renderQuestion();
+}
+
+// ==================== Result Page ====================
+function showResult(){
+  navigateTo('result');
+  const correct = state.quizAnswers.filter(a => a.isCorrect).length;
+  const total = state.quizAnswers.length;
+  const rate = total > 0 ? Math.round(correct / total * 100) : 0;
+  const time = Math.floor((Date.now() - state.quizStartTime) / 1000);
+  const min = Math.floor(time / 60);
+  const sec = time % 60;
+
+  document.getElementById('rsCorrect').textContent = correct + '/' + total;
+  document.getElementById('rsRate').textContent = rate + '%';
+  document.getElementById('rsTime').textContent = (min > 0 ? min + '分' : '') + sec + '秒';
+
+  const quote = QUOTES_RESULT[Math.floor(Math.random() * QUOTES_RESULT.length)];
+  document.getElementById('resultQuote').textContent = '"' + quote + '"';
+
+  const wrongList = state.quizAnswers.filter(a => !a.isCorrect);
+  const wrap = document.getElementById('wrongListWrap');
+  if(wrongList.length > 0){
+    wrap.style.display = '';
+    document.getElementById('resultWrongList').innerHTML = wrongList.map(w =>
+      '<div class="result-wrong-item-d">' +
+      '<div class="rwi-title-d">' + w.question + '</div>' +
+      '<div class="rwi-detail-d">你的答案：<span class="wrong-ans-d">' + ['A','B','C','D'][w.selected] + '</span>　正确答案：<span class="right-ans-d">' + ['A','B','C','D'][w.correct] + '</span></div>' +
+      '</div>'
+    ).join('');
+  } else {
+    wrap.style.display = 'none';
+  }
+
+  if(rate >= 80) triggerConfetti();
+}
+
+function triggerConfetti(){
+  const container = document.getElementById('confettiContainer');
+  container.classList.add('show-d');
+  container.innerHTML = '';
+  const colors = ['#d4a853','#b8942e','#f0d78c','#ff9500','#ffd700'];
+  for(let i=0; i<60; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti-d';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.width = (4 + Math.random() * 6) + 'px';
+    c.style.height = (4 + Math.random() * 6) + 'px';
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    c.style.animationDelay = (Math.random() * 1) + 's';
+    container.appendChild(c);
+  }
+  setTimeout(() => container.classList.remove('show-d'), 3500);
+}
+
+// ==================== Wrong Book Page ====================
+let wrongFilter = 'all';
+function renderWrongBook(){
+  renderWrongCard();
+}
+
+function renderWrongCard(){
+  const list = document.getElementById('wrongList');
+  let filtered = state.wrongs;
+  if(wrongFilter !== 'all') filtered = filtered.filter(w => w.level === wrongFilter);
+
+  if(filtered.length === 0){
+    list.innerHTML = '<div style="text-align:center;padding:60px 20px;color:rgba(255,255,255,0.3);"><div style="font-size:14px;margin-bottom:16px;">' + (wrongFilter === 'all' ? '暂无错题，继续保持！' : '该分类下暂无错题') + '</div></div>';
+    return;
+  }
+
+  const important = filtered.filter(w => w.level === '重点');
+  const normal = filtered.filter(w => w.level !== '重点');
+  let html = '';
+  if(important.length > 0){
+    html += '<div class="wrong-section-title-d">重点错题</div>';
+    html += important.map((w, i) => renderWrongItem(w, i)).join('');
+  }
+  if(normal.length > 0){
+    html += '<div class="wrong-section-title-d">一般错题</div>';
+    html += normal.map((w, i) => renderWrongItem(w, i)).join('');
+  }
+  list.innerHTML = html;
+}
+
+function renderWrongItem(w, i){
+  return '<div class="wrong-card-d">' +
+    '<div class="wc-title-d">' + w.question + '</div>' +
+    '<div class="wc-meta-d">' + (w.subject || '未分类') + ' · ' + w.date + '</div>' +
+    '<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:10px;">正确答案：' + ['A','B','C','D'][w.answer] + '</div>' +
+    '<div class="wc-btn-d" onclick="redoWrong(' + i + ')">重新练习</div>' +
+    '</div>';
+}
+
+function filterWrong(filter, el){
+  wrongFilter = filter;
+  document.querySelectorAll('.wrong-filter-item-d').forEach(f => f.classList.remove('active-d'));
+  el.classList.add('active-d');
+  renderWrongCard();
+}
+
+function redoWrong(index){
+  const w = state.wrongs[index];
+  if(!w) return;
+  state.currentQuestions = [{ q: w.question, options: w.options, answer: w.answer, explain: w.explain }];
+  state.currentQIndex = 0;
+  state.quizAnswers = [];
+  state.quizStartTime = Date.now();
+  navigateTo('quiz');
+  renderQuestion();
+}
+
+// ==================== Library Page ====================
+function renderBank(){
+  const list = document.getElementById('bankList');
+  let html = '';
+  state.notes.forEach(n => {
+    n.examPoints.forEach((ep, i) => {
+      const qCount = ep.questions ? ep.questions.length : 0;
+      html += '<div class="note-item-d" style="margin-bottom:8px;" onclick="goBankPractice(\'' + n.id + '\',' + i + ')">' +
+        '<div class="nid-left"><div class="nid-title">' + ep.title + '</div><div class="nid-meta">' + qCount + '道题 · ' + n.title + '</div></div>' +
+        '<svg class="nid-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>';
+    });
+  });
+  list.innerHTML = html || '<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.3);">暂无题库</div>';
+}
+
+function goBankPractice(noteId, epIndex){
+  const note = state.notes.find(n => n.id === noteId);
+  if(!note) return;
+  state.currentNote = note;
+  const ep = note.examPoints[epIndex];
+  state.currentExamPoint = ep;
+  state.currentQuestions = ep.questions ? [...ep.questions] : [];
+  state.currentQIndex = 0;
+  state.quizAnswers = [];
+  state.quizStartTime = Date.now();
+  navigateTo('quiz');
+  renderQuestion();
+}
+
+// ==================== Profile Page ====================
+function renderProfile(){
+  document.getElementById('totalQ').textContent = state.stats.totalQ;
+  document.getElementById('totalCorrect').textContent = state.stats.correct;
+  document.getElementById('totalNotes').textContent = state.notes.length;
+  document.getElementById('totalWrong').textContent = state.wrongs.length;
+  document.getElementById('streakText').textContent = '连续学习 ' + state.stats.streak + ' 天';
+
+  const days = ['日','一','二','三','四','五','六'];
+  const today = new Date();
+  let html = '';
+  for(let i=6; i>=0; i--){
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dayStr = d.toDateString();
+    const hasCheck = state.stats.checkIn && state.stats.checkIn.includes(dayStr);
+    const isToday = i === 0;
+    html += '<div class="cal-day-d">' +
+      '<div class="cdd-label">' + days[d.getDay()] + '</div>' +
+      '<div class="cdd-check ' + (hasCheck ? 'done-d' : (isToday ? 'today-d' : 'undone-d')) + '">' +
+      (hasCheck ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>' : '') +
+      '</div></div>';
+  }
+  document.getElementById('calendarDays').innerHTML = html;
+}
+
+// ==================== Note Panel ====================
+function showNotePanel(){
+  const note = state.currentNote;
+  const ep = state.currentExamPoint;
+  let content = '';
+  if(note && ep){
+    content = '<div style="font-weight:700;color:#d4a853;margin-bottom:12px;font-size:16px;">' + note.title + '</div>' +
+      '<div style="font-weight:600;margin-bottom:8px;">' + ep.title + '</div>' +
+      '<div style="color:rgba(255,255,255,0.5);margin-bottom:16px;">关键词：' + ep.keywords + '</div>' +
+      '<div style="line-height:2;">本考点涵盖' + (ep.questions ? ep.questions.length : 0) + '道精选练习题。<br><br>建议先理解核心概念，再通过刷题巩固。</div>';
+  } else {
+    content = '暂无笔记内容';
+  }
+  document.getElementById('notePanelContent').innerHTML = content;
+  document.getElementById('noteOverlay').classList.add('show-d');
+  document.getElementById('notePanel').classList.add('show-d');
+}
+
+function closeNotePanel(){
+  document.getElementById('noteOverlay').classList.remove('show-d');
+  document.getElementById('notePanel').classList.remove('show-d');
+}
+
+// ==================== Toast ====================
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show-d');
+  setTimeout(() => toast.classList.remove('show-d'), 2000);
+}
+
+// ==================== Reset Data ====================
+function resetData(){
+  if(!confirm('确定要重置所有数据吗？此操作不可恢复。')) return;
+  state = {
+    notes: [{ id: PRESET_DATA.id, title: PRESET_DATA.title, subject: PRESET_DATA.subject, examPoints: PRESET_DATA.examPoints, date: '2026-08-02', weakPoints: [] }],
+    wrongs: [],
+    stats: { totalQ: 0, correct: 0, todayMin: 0, weekQ: 0, streak: 1, lastDate: new Date().toDateString(), checkIn: [] },
+    currentNote: null, currentExamPoint: null, currentQuestions: [], currentQIndex: 0, quizAnswers: [], quizStartTime: 0,
+    pageHistory: ['home'], tabPage: 'home'
+  };
+  saveState();
+  showToast('数据已重置');
+  switchTab('home');
+}
+
+// ==================== Welcome Page ====================
+function startBgSlideshow(){
+  const slides = document.querySelectorAll('.bg-slide');
+  let idx = 0;
+  setInterval(() => {
+    slides[idx].classList.remove('active');
+    idx = (idx + 1) % slides.length;
+    slides[idx].classList.add('active');
+  }, 4000);
+}
+
+function createParticles(){
+  const container = document.getElementById('welcomeParticles');
+  for(let i=0; i<30; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 8) + 's';
+    p.style.width = (2 + Math.random() * 3) + 'px';
+    p.style.height = p.style.width;
+    container.appendChild(p);
+  }
+}
+
+function startLearning(){
+  document.getElementById('welcomeOverlay').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('welcomeOverlay').style.display = 'none';
+  }, 800);
+  // Record check-in
+  const today = new Date().toDateString();
+  if(!state.stats.checkIn) state.stats.checkIn = [];
+  if(!state.stats.checkIn.includes(today)){
+    state.stats.checkIn.push(today);
+    saveState();
+  }
+}
+
+// ==================== Initialization ====================
+window.onload = function(){
+  loadState();
+  renderHome();
+  startBgSlideshow();
+  createParticles();
+
+  // Set greeting
+  const hour = new Date().getHours();
+  let greeting = '晚上好';
+  if(hour < 12) greeting = '早上好';
+  else if(hour < 18) greeting = '下午好';
+};
+</script>
+</body>
+</html>
